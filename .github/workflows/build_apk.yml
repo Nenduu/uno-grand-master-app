@@ -1,0 +1,61 @@
+name: Build UNO Grand Master APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract project ZIP
+        run: unzip -o uno_grand_master_flutter.zip -x ".github/*"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Flutter (Stable)
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Generate native Android Gradle scaffold
+        run: |
+          flutter create --platforms=android --org com.nenduu --project-name uno_grand_master .
+          python3 - << 'EOF'
+          import re
+          p = 'android/app/src/main/AndroidManifest.xml'
+          with open(p, 'r', encoding='utf-8') as f:
+              xml = f.read()
+          if 'android.permission.INTERNET' not in xml:
+              xml = xml.replace('<application', '    <uses-permission android:name="android.permission.INTERNET"/>\n    <application', 1)
+          xml = re.sub(r'android:label="[^"]*"', 'android:label="UNO Grand Master"', xml, count=1)
+          with open(p, 'w', encoding='utf-8') as f:
+              f.write(xml)
+          EOF
+
+      - name: Install dependencies & generate launcher icon
+        run: |
+          flutter pub get
+          dart run flutter_launcher_icons
+
+      - name: Analyze Dart code
+        run: flutter analyze --no-fatal-infos
+
+      - name: Build Release APK
+        run: flutter build apk --release
+
+      - name: Upload UNO Grand Master APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: uno-grand-master-release-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
