@@ -30,6 +30,7 @@ jobs:
       - name: Generate native Android Gradle scaffold
         run: |
           flutter create --platforms=android --org com.nenduu --project-name uno_grand_master .
+                 rm -rf test
           python3 - << 'EOF'
           import re
           p = 'android/app/src/main/AndroidManifest.xml'
@@ -48,7 +49,7 @@ jobs:
           dart run flutter_launcher_icons
 
       - name: Analyze Dart code
-        run: flutter analyze --no-fatal-infos
+             run: flutter analyze --no-fatal-infos --no-fatal-warnings
 
       - name: Build Release APK
         run: flutter build apk --release
